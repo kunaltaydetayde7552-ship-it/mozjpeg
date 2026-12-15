@@ -1082,6 +1082,11 @@ static int JNICustomFilter(short *coeffs, tjregion arrayRegion,
   jclass cls;
   jmethodID mid;
   jfieldID fid;
+  int localFramePushed = 0;
+
+  if ((*env)->PushLocalFrame(env, 16) < 0)
+    goto bailout;
+  localFramePushed = 1;
 
   BAILIF0(bufobj = (*env)->NewDirectByteBuffer(env, coeffs,
     sizeof(short) * arrayRegion.w * arrayRegion.h));
@@ -1124,9 +1129,13 @@ static int JNICustomFilter(short *coeffs, tjregion arrayRegion,
   (*env)->CallVoidMethod(env, cfobj, mid, bufobj, arrayRegionObj,
                          planeRegionObj, componentIndex, transformIndex, tobj);
 
+  (*env)->PopLocalFrame(env, NULL);
+
   return 0;
 
 bailout:
+  if (localFramePushed)
+    (*env)->PopLocalFrame(env, NULL);
   return -1;
 }
 
